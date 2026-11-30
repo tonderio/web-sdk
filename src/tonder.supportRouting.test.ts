@@ -170,11 +170,9 @@ describe('customer and saved cards follow core_payments_enabled', () => {
       'DELETE /transactions/v1/cards/card_abc',
       'POST /transactions/v1/cards',
     ]);
-    // Same credential as /process for the customer; the card routes carry only
-    // the secure token and the customer token the core issued.
-    expect(calls[1]?.headers).toEqual({
-      Authorization: 'Token api_key_under_test',
-    });
+    // The customer call leaves the credential to the transport; the card routes
+    // carry only the secure token and the customer token the core issued.
+    expect(calls[1]?.headers).toBeUndefined();
     expect(calls[2]?.headers).toEqual({
       Authorization: `Bearer ${SECURE_TOKEN}`,
       'User-Token': 'core_user_tok',

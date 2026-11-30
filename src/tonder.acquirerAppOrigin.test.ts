@@ -34,7 +34,7 @@ describe('createTonder HTTP client wiring', () => {
       );
       const api = constructed.filter((c) => c.baseUrl === urls.api);
       expect(onAcquirerHost.map((c) => c.options)).toEqual([
-        undefined,
+        { core: true },
         { appOrigin: false },
       ]);
       expect(urls.core).toBe(urls.acquirer);

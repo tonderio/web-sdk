@@ -57,10 +57,7 @@ export class CustomerService {
     this.core = core;
   }
 
-  public async registerOrFetch(
-    apiKey: string,
-    input: Customer,
-  ): Promise<CustomerResult> {
+  public async registerOrFetch(input: Customer): Promise<CustomerResult> {
     try {
       const body: CustomerRequestBody = { email: input.email };
       if (input.first_name !== undefined) body.first_name = input.first_name;
@@ -73,7 +70,6 @@ export class CustomerService {
       ).request<BackendCustomerResponse | CoreCustomerResponse>({
         method: 'POST',
         path: onCore ? '/transactions/v1/customer' : '/api/v1/customer/',
-        headers: { Authorization: `Token ${apiKey}` },
         body,
       });
 

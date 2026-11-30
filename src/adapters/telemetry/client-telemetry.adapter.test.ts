@@ -52,6 +52,16 @@ describe('ClientTelemetryAdapter', () => {
     expect(await getAuthorization()).toBe('Token api_key_under_test');
   });
 
+  it('authorizes a pk_ key as Bearer', async () => {
+    new ClientTelemetryAdapter({
+      env: 'stage',
+      endpoint: 'https://api-stage.tonder.io/telemetry',
+      apiKey: 'pk_live_abc',
+    });
+    const getAuthorization = created[0].getAuthorization as () => unknown;
+    expect(await getAuthorization()).toBe('Bearer pk_live_abc');
+  });
+
   it('forwards the three events and the deprecated flag', () => {
     const t = build();
 
