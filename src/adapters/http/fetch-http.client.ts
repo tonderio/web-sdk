@@ -10,6 +10,23 @@ export interface FetchHttpClientOptions {
    * outside `Access-Control-Allow-Headers` fails the preflight.
    */
   appOrigin?: boolean;
+  /**
+   * The client talks to the core's API (the transactions API host). A v2
+   * public key (`pk_`) is then sent as a Bearer credential; see
+   * {@link authorizationHeader}.
+   */
+  core?: boolean;
+}
+
+/**
+ * The single place that decides the `Authorization` header for an API key:
+ * a v2 public key (`pk_`) on the core's API is `Bearer`, anything else is the
+ * monolith's `Token`.
+ */
+export function authorizationHeader(apiKey: string, core: boolean): string {
+  return core && apiKey.startsWith('pk_')
+    ? `Bearer ${apiKey}`
+    : `Token ${apiKey}`;
 }
 
 /**
@@ -25,6 +42,7 @@ export class FetchHttpClient implements HttpPort {
   private readonly baseUrl: string;
   private readonly apiKey: string;
   private readonly appOrigin: boolean;
+  private readonly core: boolean;
 
   constructor(
     baseUrl: string,
@@ -34,12 +52,13 @@ export class FetchHttpClient implements HttpPort {
     this.baseUrl = baseUrl;
     this.apiKey = apiKey;
     this.appOrigin = options.appOrigin ?? true;
+    this.core = options.core ?? false;
   }
 
   public async request<T>(options: HttpRequestOptions): Promise<T> {
     const url = `${this.baseUrl}${options.path}`;
     const headers: Record<string, string> = {
-      Authorization: `Token ${this.apiKey}`,
+      Authorization: authorizationHeader(this.apiKey, this.core),
       'Content-Type': 'application/json',
       ...(this.appOrigin ? { 'X-App-Origin': 'sdk/web' } : {}),
       ...(options.headers ?? {}),

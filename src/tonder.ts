@@ -241,7 +241,8 @@ export class Tonder {
     // One injected transport serves both APIs (the paths tell them apart), so
     // a test seam needs a single fake.
     const coreHttp =
-      http ?? new FetchHttpClient(this.#env.core, config.api_key);
+      http ??
+      new FetchHttpClient(this.#env.core, config.api_key, { core: true });
     this.#businessService = new BusinessService(coreHttp);
     // The vault token, the payment-method catalog, the SafetyPay banks and the
     // Apple Pay merchant validation are the transactions API's for every
@@ -1472,10 +1473,7 @@ export class Tonder {
     const startedAt = Date.now();
     let customer;
     try {
-      customer = await this.#customerService.registerOrFetch(
-        this.#core.getConfig().api_key,
-        input,
-      );
+      customer = await this.#customerService.registerOrFetch(input);
     } catch (error) {
       if (reportStep) {
         this.#telemetry.flowFailed('customer', {

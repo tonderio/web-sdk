@@ -253,17 +253,17 @@ const tonder = createTonder({
 });
 ```
 
-| Field                            | Required                               | Description                                                                                                    |
-| -------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `api_key`                        | Yes                                    | Public Tonder key for browser integrations.                                                                    |
-| `environment`                    | Yes                                    | `'stage'` for testing, `'production'` when you go live.                                                        |
-| `session.customer`               | For `pay()` and saved-card operations  | Customer identity. Include `phone` if your business identifies customers by phone. Omit for read-only pages.   |
-| `session.secure_token`           | For saved-card/Card-on-File operations | Short-lived token minted by your backend. See [Backend secure token endpoint](#backend-secure-token-endpoint). |
-| `presentation_mode`              | No                                     | `'redirect'` by default, or `'embedded'` for SDK-owned modal presentation.                                     |
-| `events.payment`                 | No                                     | Payment-result callbacks. See below.                                                                           |
-| `events.presentation`            | No                                     | Hosted-view callbacks. See below.                                                                              |
-| `customization.card_fields`      | No                                     | Labels, placeholders, styles, and validation-message overrides for secure card fields.                         |
-| `customization.apple_pay_button` | No                                     | Type, style, locale, height, and corner radius for the SDK-rendered Apple Pay button.                          |
+| Field                            | Required                               | Description                                                                                                                                                                                    |
+| -------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api_key`                        | Yes                                    | Public Tonder key for browser integrations: your v1 API key, or, if your business is enabled for the transactions API, your v2 public key (`pk_…`). See [Which key to use](#which-key-to-use). |
+| `environment`                    | Yes                                    | `'stage'` for testing, `'production'` when you go live.                                                                                                                                        |
+| `session.customer`               | For `pay()` and saved-card operations  | Customer identity. Include `phone` if your business identifies customers by phone. Omit for read-only pages.                                                                                   |
+| `session.secure_token`           | For saved-card/Card-on-File operations | Short-lived token minted by your backend. See [Backend secure token endpoint](#backend-secure-token-endpoint).                                                                                 |
+| `presentation_mode`              | No                                     | `'redirect'` by default, or `'embedded'` for SDK-owned modal presentation.                                                                                                                     |
+| `events.payment`                 | No                                     | Payment-result callbacks. See below.                                                                                                                                                           |
+| `events.presentation`            | No                                     | Hosted-view callbacks. See below.                                                                                                                                                              |
+| `customization.card_fields`      | No                                     | Labels, placeholders, styles, and validation-message overrides for secure card fields.                                                                                                         |
+| `customization.apple_pay_button` | No                                     | Type, style, locale, height, and corner radius for the SDK-rendered Apple Pay button.                                                                                                          |
 
 ### Events
 
@@ -627,9 +627,18 @@ useEffect(() => {
 
 The `cancelled` flag is not optional decoration. `init()` and `mount()` are async, so a shopper who leaves quickly can make them resolve after your component is already gone — without the flag you would mount into a container that no longer exists.
 
+### Which key to use
+
+`api_key` accepts either of your public keys:
+
+- **v1 API key**: works for every business. The SDK sends it as `Authorization: Token <key>`.
+- **v2 public key (`pk_…`)**: for businesses enabled for the transactions API. The SDK sends it as `Authorization: Bearer <key>` to the transactions API (`api.tonder.io`, or `api-stage.tonder.io` in `stage` and `sandbox`) and the usage telemetry. Calls to the other Tonder hosts keep `Token <key>`, so use a `pk_` key only when your business is enabled for the transactions API.
+
+Secure-token calls (saved cards) are unchanged: they use `Bearer <secure token>` and `User-Token`. Every request also sends `X-App-Origin: sdk/web`.
+
 ### Usage telemetry
 
-The SDK reports how it is used to Tonder (`<microservices host>/telemetry`, the same host as the payments API: `api.tonder.io`, or `api-stage.tonder.io` in `stage` and `sandbox`), with the same `Authorization` it sends on its other calls. It sends only closed values: the name of each public method you call, and for a payment its steps (start, customer, charge, and result, or redirect when the shopper is sent to a 3DS challenge or hosted page and the final status is reported elsewhere) with the outcome, the duration, the HTTP status, the SDK error code, the payment method type (for example `CARD`) and the `X-Request-Id` of the charge. It never sends card, shopper or 3DS data, amounts, references or messages, and it never throws into your page or changes a payment. Events are batched and sampled per session. A `request_id` that does not look like an identifier (8 to 64 letters, digits, `_` or `-`, for example a very long `idempotency_key`) is left out of the telemetry event; the payment's `X-Request-Id` is not changed.
+The SDK reports how it is used to Tonder (`<microservices host>/telemetry`, the same host as the payments API: `api.tonder.io`, or `api-stage.tonder.io` in `stage` and `sandbox`), with the same `Authorization` it sends to the transactions API (see [Which key to use](#which-key-to-use)). It sends only closed values: the name of each public method you call, and for a payment its steps (start, customer, charge, and result, or redirect when the shopper is sent to a 3DS challenge or hosted page and the final status is reported elsewhere) with the outcome, the duration, the HTTP status, the SDK error code, the payment method type (for example `CARD`) and the `X-Request-Id` of the charge. It never sends card, shopper or 3DS data, amounts, references or messages, and it never throws into your page or changes a payment. Events are batched and sampled per session. A `request_id` that does not look like an identifier (8 to 64 letters, digits, `_` or `-`, for example a very long `idempotency_key`) is left out of the telemetry event; the payment's `X-Request-Id` is not changed.
 
 ## Backend secure token endpoint
 

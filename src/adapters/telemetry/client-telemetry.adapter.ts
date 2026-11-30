@@ -4,6 +4,7 @@ import type {
   TelemetryPort,
 } from '../../ports/telemetry.port';
 import type { TonderMode } from '../../shared/config/env';
+import { authorizationHeader } from '../http/fetch-http.client';
 import { SDK_VERSION } from '../../shared/version';
 
 export interface ClientTelemetryOptions {
@@ -29,7 +30,7 @@ export class ClientTelemetryAdapter implements TelemetryPort {
         sdk: { name: 'web-sdk', version: SDK_VERSION },
         env: options.env,
         endpoint: options.endpoint,
-        getAuthorization: () => `Token ${options.apiKey}`,
+        getAuthorization: () => authorizationHeader(options.apiKey, true),
       });
     } catch {
       this.client = undefined;

@@ -45,6 +45,49 @@ describe('FetchHttpClient', () => {
     expect(headers['Content-Type']).toBe('application/json');
   });
 
+  describe('Authorization', () => {
+    const authFor = async (
+      apiKey: string,
+      options: { core?: boolean } | undefined,
+      headers?: Record<string, string>,
+    ) => {
+      fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
+      await new FetchHttpClient(BASE, apiKey, options).request({
+        method: 'GET',
+        path: '/x',
+        headers,
+      });
+      return (fetchMock.mock.calls[0][1].headers as Record<string, string>)
+        .Authorization;
+    };
+
+    it('sends Bearer for a pk_ key on a core client', async () => {
+      expect(await authFor('pk_live_abc', { core: true })).toBe(
+        'Bearer pk_live_abc',
+      );
+    });
+
+    it('keeps Token for a pk_ key on a non-core client', async () => {
+      expect(await authFor('pk_live_abc', undefined)).toBe('Token pk_live_abc');
+    });
+
+    it('keeps Token for a v1 key on a core client', async () => {
+      expect(await authFor('v1key', { core: true })).toBe('Token v1key');
+    });
+
+    it('lets a per-request Authorization (secure token) override it', async () => {
+      expect(
+        await authFor(
+          'pk_live_abc',
+          { core: true },
+          {
+            Authorization: 'Bearer secure',
+          },
+        ),
+      ).toBe('Bearer secure');
+    });
+  });
+
   it('merges per-request headers over the defaults and forwards the signal', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
     const client = new FetchHttpClient(BASE, API_KEY);

@@ -6,8 +6,6 @@ import { AppError } from '../../shared/errors/AppError';
 import { ErrorKeyEnum } from '../../shared/errors/ErrorKeyEnum';
 import type { Customer } from '../../shared/types';
 
-const API_KEY = 'pk_test_123';
-
 describe('CustomerService.registerOrFetch', () => {
   it('POSTs /api/v1/customer/ with Token apiKey + email body and maps auth_token → authToken', async () => {
     const requestSpy = vi.fn().mockResolvedValue({
@@ -23,7 +21,7 @@ describe('CustomerService.registerOrFetch', () => {
       phone: '+5215555555555',
     };
 
-    const result = await service.registerOrFetch(API_KEY, input);
+    const result = await service.registerOrFetch(input);
 
     expect(result).toEqual({ id: 42, authToken: 'cust_tok_1' });
     expect(requestSpy).toHaveBeenCalledTimes(1);
@@ -31,7 +29,6 @@ describe('CustomerService.registerOrFetch', () => {
       expect.objectContaining({
         method: 'POST',
         path: '/api/v1/customer/',
-        headers: { Authorization: `Token ${API_KEY}` },
         body: {
           email: 'ada@example.com',
           first_name: 'Ada',
@@ -46,7 +43,7 @@ describe('CustomerService.registerOrFetch', () => {
     const requestSpy = vi.fn().mockResolvedValue({ id: 1, auth_token: 't' });
     const service = new CustomerService({ request: requestSpy });
 
-    await service.registerOrFetch(API_KEY, { email: 'a@b.com' });
+    await service.registerOrFetch({ email: 'a@b.com' });
 
     expect(requestSpy).toHaveBeenCalledWith(
       expect.objectContaining({ body: { email: 'a@b.com' } }),
@@ -58,7 +55,7 @@ describe('CustomerService.registerOrFetch', () => {
     const service = new CustomerService(http);
 
     await expect(
-      service.registerOrFetch(API_KEY, { email: 'a@b.com' }),
+      service.registerOrFetch({ email: 'a@b.com' }),
     ).rejects.toMatchObject({ code: ErrorKeyEnum.CUSTOMER_OPERATION_ERROR });
   });
 
@@ -71,7 +68,7 @@ describe('CustomerService.registerOrFetch', () => {
     const service = new CustomerService(http);
 
     const err = await service
-      .registerOrFetch(API_KEY, { email: 'a@b.com' })
+      .registerOrFetch({ email: 'a@b.com' })
       .catch((e) => e);
     expect(err).toBeInstanceOf(AppError);
     expect(err.code).toBe(ErrorKeyEnum.CUSTOMER_OPERATION_ERROR);
@@ -102,7 +99,7 @@ describe('CustomerService on the transactions API (flag ON)', () => {
       },
     );
 
-    const result = await service.registerOrFetch(API_KEY, {
+    const result = await service.registerOrFetch({
       email: 'ada@example.com',
       first_name: 'Ada',
     });
@@ -113,7 +110,6 @@ describe('CustomerService on the transactions API (flag ON)', () => {
       expect.objectContaining({
         method: 'POST',
         path: '/transactions/v1/customer',
-        headers: { Authorization: `Token ${API_KEY}` },
         body: { email: 'ada@example.com', first_name: 'Ada' },
       }),
     );
@@ -130,7 +126,7 @@ describe('CustomerService on the transactions API (flag ON)', () => {
       },
     );
 
-    await service.registerOrFetch(API_KEY, { email: 'a@b.com' });
+    await service.registerOrFetch({ email: 'a@b.com' });
 
     expect(core).not.toHaveBeenCalled();
     expect(legacy).toHaveBeenCalledWith(
@@ -148,7 +144,7 @@ describe('CustomerService on the transactions API (flag ON)', () => {
     );
 
     await expect(
-      service.registerOrFetch(API_KEY, { email: 'a@b.com' }),
+      service.registerOrFetch({ email: 'a@b.com' }),
     ).rejects.toMatchObject({ code: ErrorKeyEnum.CUSTOMER_OPERATION_ERROR });
   });
 
@@ -171,7 +167,7 @@ describe('CustomerService on the transactions API (flag ON)', () => {
       );
 
       const err = await service
-        .registerOrFetch(API_KEY, { email: 'a@b.com' })
+        .registerOrFetch({ email: 'a@b.com' })
         .catch((e) => e);
 
       expect(err.code).toBe(ErrorKeyEnum.CUSTOMER_OPERATION_ERROR);
